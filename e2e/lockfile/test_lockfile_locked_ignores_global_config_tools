@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# A tool declared only in the *global* config (e.g. a personal pin on a CI
+# agent's own account) must not trip a project's `settings.locked` enforcement.
+# The project never asked for that tool and its lockfile was never meant to
+# cover it -- requiring the ambient tool to also have its own populated
+# lockfile entry has nothing to do with what the project itself pins.
+# https://github.com/jdx/mise/discussions/8663
+
+export MISE_LOCKFILE=1
+
+# Ambient tool declared only in the global config, unrelated to this project.
+# dummy exposes 1.0.0, 1.1.0, 2.0.0 and needs no network.
+cat <<EOF >"$MISE_CONFIG_DIR/config.toml"
+[tools]
+dummy = "latest"
+EOF
+
+# Project declares no tools of its own and turns on locked mode. It has no
+# lockfile entry for dummy -- it doesn't even know dummy exists.
+cat <<EOF >mise.toml
+[settings]
+locked = true
+EOF
+
+rm -rf "$MISE_DATA_DIR/installs/dummy"
+
+# Must succeed: this project's locked mode should only govern tools *it*
+# declares, not an ambient tool sourced from the global config.
+assert_succeed "mise install"

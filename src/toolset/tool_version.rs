@@ -370,7 +370,10 @@ impl ToolVersion {
             && opts.use_locked_version
             && settings.lockfile_enabled()
             && !has_linked_version(request.ba())
-            && request.source().path().is_some()
+            && request
+                .source()
+                .path()
+                .is_some_and(|p| !crate::config::is_global_config(p))
         {
             bail!(
                 "{}@{} is not in the lockfile\nhint: Run `mise install` without --locked to update the lockfile",
